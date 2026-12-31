@@ -38,7 +38,8 @@ jobs:
         run: npm test
 
   e2e:
-    runs-on: ubuntu-latest
+    # The locked Playwright version does not support newer Ubuntu images.
+    runs-on: ubuntu-24.04
     needs: lint-type-check-test
     defaults:
       run:

@@ -1,7 +1,7 @@
 namespace TaskFlow.Application.AI.Queries.TriageTask;
 
 /// <summary>Result of an AI triage for a task given its content (title and description), without requiring an existing task ID.</summary>
-/// <param name="SuggestedPriority">Suggested priority level: Low, Medium, High, or Urgent.</param>
+/// <param name="SuggestedPriority">Suggested priority level: Low, Medium, High, or Critical.</param>
 /// <param name="Reasoning">The AI's explanation of the priority suggestion.</param>
 /// <param name="PotentialDuplicates">Tasks in the project that may be duplicates of the candidate.</param>
 public record TaskTriageResultDto(

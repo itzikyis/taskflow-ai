@@ -13,6 +13,6 @@ public sealed class TriageByContentQueryValidator : AbstractValidator<TriageByCo
             .MaximumLength(500).WithMessage("Title must not exceed 500 characters.");
 
         RuleFor(q => q.ProjectId)
-            .NotEmpty().WithMessage("ProjectId is required.");
+            .NotEqual(Guid.Empty).WithMessage("ProjectId must not be an empty GUID; omit it to compare against all projects.");
     }
 }

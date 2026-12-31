@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Configuration;
 using TaskFlow.Application.AI;
 using TaskFlow.Application.AI.Queries.AssessSprintRisk;
@@ -9,6 +10,7 @@ using TaskFlow.Application.AI.Queries.GetDashboardInsights;
 using TaskFlow.Application.AI.Queries.GetStatusDigest;
 using TaskFlow.Application.AI.Queries.TriageTask;
 using TaskFlow.Application.Interfaces;
+using TaskFlow.Domain.ValueObjects;
 
 namespace TaskFlow.Infrastructure.Services;
 
@@ -17,16 +19,19 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
 {
     private readonly HttpClient _http;
     private readonly string _model;
+    private readonly bool _isConfigured;
 
     public ClaudeAiAssistantService(HttpClient http, IConfiguration configuration)
     {
         _http = http;
         var apiKey = configuration["Anthropic:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new InvalidOperationException("Anthropic API key is not configured. Set the Anthropic:ApiKey configuration value.");
+        // Do not throw here: this runs while DI builds the query handlers, outside their
+        // try/catch, so a missing key would surface as a 500. CallClaudeAsync reports it instead.
+        _isConfigured = !string.IsNullOrWhiteSpace(apiKey);
         _model = configuration["Anthropic:Model"] ?? "claude-haiku-4-5-20251001";
         _http.BaseAddress = new Uri("https://api.anthropic.com");
-        _http.DefaultRequestHeaders.Add("x-api-key", apiKey);
+        if (_isConfigured)
+            _http.DefaultRequestHeaders.Add("x-api-key", apiKey);
         _http.DefaultRequestHeaders.Add("anthropic-version", "2023-06-01");
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
     }
@@ -526,7 +531,7 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
             $"TASK:\n{context}\n\n" +
             "Reply in EXACTLY this JSON format (no markdown, raw JSON only):\n" +
             "{\n" +
-            "  \"suggestedPriority\": \"Low|Medium|High|Urgent\",\n" +
+            "  \"suggestedPriority\": \"Low|Medium|High|Critical\",\n" +
             "  \"reasoning\": \"1-2 sentence explanation\"\n" +
             "}";
 
@@ -536,13 +541,18 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
         {
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var response = JsonSerializer.Deserialize<PriorityResponse>(raw, options);
-            if (response is not null && !string.IsNullOrWhiteSpace(response.SuggestedPriority))
-                return (response.SuggestedPriority, response.Reasoning ?? string.Empty);
+            if (NormalizePriority(response?.SuggestedPriority) is { } priority)
+                return (priority, response?.Reasoning ?? string.Empty);
         }
         catch { /* fall through to default */ }
 
         return ("Medium", "AI priority suggestion is temporarily unavailable.");
     }
+
+    /// <summary>Returns the matching <see cref="TaskPriority"/> name, or null when the model's value is not one.</summary>
+    private static string? NormalizePriority(string? value) =>
+        Enum.GetNames<TaskPriority>().FirstOrDefault(
+            name => name.Equals(value?.Trim(), StringComparison.OrdinalIgnoreCase));
 
     private sealed record PriorityResponse(string? SuggestedPriority, string? Reasoning);
 
@@ -573,13 +583,13 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
             $"RECENT TASKS IN PROJECT (last 20):\n{recentList}\n\n" +
             "Your job:\n" +
             "1. Suggest the best assignee from the team members list based on the task content.\n" +
-            "2. Suggest a priority level: Low, Medium, High, or Urgent.\n" +
+            "2. Suggest a priority level: Low, Medium, High, or Critical.\n" +
             "3. Flag if this task looks like a duplicate of any recent task.\n\n" +
             "Reply in EXACTLY this JSON format (no markdown, raw JSON only):\n" +
             "{\n" +
             "  \"suggestedAssigneeName\": \"Name or null\",\n" +
             "  \"suggestedAssigneeId\": \"uuid-string or null\",\n" +
-            "  \"suggestedPriority\": \"Low|Medium|High|Urgent\",\n" +
+            "  \"suggestedPriority\": \"Low|Medium|High|Critical\",\n" +
             "  \"isPossibleDuplicate\": true|false,\n" +
             "  \"duplicateReason\": \"Explanation or null\",\n" +
             "  \"reasoning\": \"2-3 sentence explanation of all suggestions\"\n" +
@@ -602,7 +612,7 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
             return new TriageTaskDto(
                 response.SuggestedAssigneeName,
                 assigneeId,
-                response.SuggestedPriority,
+                NormalizePriority(response.SuggestedPriority),
                 response.IsPossibleDuplicate,
                 response.DuplicateReason,
                 response.Reasoning ?? string.Empty);
@@ -802,12 +812,14 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
         return new StatusDigestDto(periodLabel, [.. completed], [.. inProgress], [.. blockers], narrative, health);
     }
 
-    private sealed record StatusDigestResponse(string? Narrative, string? HealthStatus);
+    private sealed record StatusDigestResponse(
+        string? Narrative,
+        [property: JsonPropertyName("health_status")] string? HealthStatus);
 
     private sealed record DashboardInsightsResponse(
         string? Narrative,
         List<string>? Highlights,
-        string? HealthStatus);
+        [property: JsonPropertyName("health_status")] string? HealthStatus);
 
     private sealed record RiskAssessmentResponse(
         List<RiskTaskScoreResponse>? Tasks,
@@ -822,6 +834,9 @@ public sealed class ClaudeAiAssistantService : IAiAssistantService
 
     private async Task<string> CallClaudeAsync(string prompt, CancellationToken ct, int maxTokens = 512)
     {
+        if (!_isConfigured)
+            throw new InvalidOperationException("Anthropic API key is not configured. Set the Anthropic:ApiKey configuration value.");
+
         var body = JsonSerializer.Serialize(new
         {
             model = _model,

@@ -28,9 +28,8 @@ public sealed class TriageTaskQueryHandler(
             return Result<TriageTaskDto>.Failure(new Error("Triage.TaskNotFound", $"Task {request.TaskId} was not found."));
 
         // Load recent tasks in the project for duplicate detection.
-        // GetAllAsync does not filter by project; we take the last 20 created tasks as a reasonable context window.
-        var allTasks = await taskRepository.GetAllAsync(cancellationToken: ct);
-        var recentTasks = allTasks
+        var projectTasks = await taskRepository.GetByProjectIdAsync(request.ProjectId, ct);
+        var recentTasks = projectTasks
             .Where(t => t.Id != request.TaskId)
             .OrderByDescending(t => t.CreatedAt)
             .Take(20)

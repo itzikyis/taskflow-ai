@@ -64,7 +64,7 @@ public interface IAiAssistantService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Suggests a priority level (Low, Medium, High, or Urgent) for a task based on its title and description.
+    /// Suggests a priority level (Low, Medium, High, or Critical) for a task based on its title and description.
     /// Returns the suggested priority and reasoning. Duplicate detection is handled separately by
     /// <see cref="IDuplicateTaskDetectionService"/>.
     /// </summary>

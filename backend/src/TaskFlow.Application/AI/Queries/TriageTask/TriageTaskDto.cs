@@ -9,7 +9,7 @@ public record TriageTaskDto(
     string? SuggestedAssigneeName,
     /// <summary>The ID of the suggested assignee, or null if no suitable member was found.</summary>
     Guid? SuggestedAssigneeId,
-    /// <summary>The suggested priority level: "Low", "Medium", "High", or "Urgent". Null when the AI cannot determine it.</summary>
+    /// <summary>The suggested priority level: "Low", "Medium", "High", or "Critical". Null when the AI cannot determine it.</summary>
     string? SuggestedPriority,
     /// <summary>True when the task appears to duplicate an existing task in the project.</summary>
     bool IsPossibleDuplicate,

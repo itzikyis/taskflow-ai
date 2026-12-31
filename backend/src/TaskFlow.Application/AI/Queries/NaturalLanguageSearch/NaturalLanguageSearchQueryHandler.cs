@@ -21,11 +21,13 @@ public sealed class NaturalLanguageSearchQueryHandler(
         var filter = interpreter.Interpret(request.Query);
         var interpretation = interpreter.Describe(filter);
 
-        var allTasks = await taskRepository.GetAllAsync(cancellationToken: cancellationToken);
+        var candidateTasks = request.ProjectId is { } projectId
+            ? await taskRepository.GetByProjectIdAsync(projectId, cancellationToken)
+            : await taskRepository.GetAllAsync(cancellationToken: cancellationToken);
 
         var now = DateTime.UtcNow;
 
-        var matched = allTasks
+        var matched = candidateTasks
             .Where(t =>
                 // Status filter
                 (filter.Status is null || t.Status == filter.Status) &&

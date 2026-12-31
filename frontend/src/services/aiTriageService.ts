@@ -18,7 +18,8 @@ export interface TaskTriageResult {
 export interface TriageByContentPayload {
   title: string;
   description?: string;
-  projectId: string;
+  /** Omit to compare against tasks from all projects. */
+  projectId?: string;
 }
 
 const BASE = '/api/ai/triage';

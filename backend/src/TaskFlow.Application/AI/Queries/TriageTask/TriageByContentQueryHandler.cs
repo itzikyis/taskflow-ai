@@ -26,9 +26,10 @@ public sealed class TriageByContentQueryHandler(
         CancellationToken ct)
     {
         // Load existing tasks to compare for duplicates.
-        // GetAllAsync has no per-project filter; we take the most recent tasks as the context window.
-        var allTasks = await taskRepository.GetAllAsync(cancellationToken: ct);
-        var existingTasks = allTasks
+        var candidateTasks = request.ProjectId is { } projectId
+            ? await taskRepository.GetByProjectIdAsync(projectId, ct)
+            : await taskRepository.GetAllAsync(cancellationToken: ct);
+        var existingTasks = candidateTasks
             .OrderByDescending(t => t.CreatedAt)
             .Take(RecentTaskLimit)
             .Select(t => (t.Id, t.Title, t.Description))

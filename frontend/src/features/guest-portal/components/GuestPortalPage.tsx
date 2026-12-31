@@ -196,7 +196,7 @@ function MilestonesSection({ tasks }: MilestonesSectionProps) {
               </span>
               <span style={{
                 ...BADGE_BASE,
-                background: STATUS_COLUMNS.find(c => c.status === task.status)?.color + '22' ?? '#6b728022',
+                background: (STATUS_COLUMNS.find(c => c.status === task.status)?.color ?? '#6b7280') + '22',
                 color: STATUS_COLUMNS.find(c => c.status === task.status)?.color ?? '#6b7280',
               }}>
                 {STATUS_COLUMNS.find(c => c.status === task.status)?.label ?? task.status}
@@ -214,9 +214,6 @@ export function GuestPortalPage() {
   const { data: allTasks, isLoading: tasksLoading }    = useAllTasks();
 
   const [selectedProjectId, setSelectedProjectId] = useState<string>('');
-
-  const selectedProject =
-    projects?.find(p => p.id === selectedProjectId) ?? projects?.[0] ?? null;
 
   const tasks: Task[] = allTasks ?? [];
 

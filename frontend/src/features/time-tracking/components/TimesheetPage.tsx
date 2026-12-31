@@ -172,7 +172,7 @@ function StatusBadge({ estimated, logged }: { estimated: number; logged: number 
 
 // ── Time Report tab ────────────────────────────────────────────────────────────
 
-function TimeReportTab({ userId }: { userId: string }) {
+function TimeReportTab() {
   const [projectId, setProjectId] = useState<string>('');
   const [from, setFrom] = useState<string>('');
   const [to, setTo] = useState<string>('');
@@ -646,7 +646,7 @@ export function TimesheetPage() {
       )}
 
       {/* Time Report tab */}
-      {activeTab === 'report' && <TimeReportTab userId={userId} />}
+      {activeTab === 'report' && <TimeReportTab />}
     </div>
   );
 }

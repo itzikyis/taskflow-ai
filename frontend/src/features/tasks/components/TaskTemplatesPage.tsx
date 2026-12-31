@@ -122,7 +122,7 @@ const EMPTY_FORM: CreateTaskTemplatePayload = {
 
 export function TaskTemplatesPage() {
   const queryClient = useQueryClient();
-  const { projects, isLoading: projectsLoading } = useProjects();
+  const { data: projects, isLoading: projectsLoading } = useProjects();
   const [selectedProjectId, setSelectedProjectId] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<CreateTaskTemplatePayload>(EMPTY_FORM);

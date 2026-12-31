@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { useAuthStore } from '@/store/authStore';
 
 interface AgentTask {
   id: string;
@@ -60,8 +59,6 @@ const cardStyle: React.CSSProperties = {
 };
 
 export function AiAgentPage() {
-  const { token } = useAuthStore();
-
   const [tasks, setTasks] = useState<AgentTask[]>(loadTasks);
   const [log, setLog] = useState<ActivityEntry[]>(loadLog);
 
@@ -104,14 +101,9 @@ export function AiAgentPage() {
     const prompt = `You are an AI task agent. Complete this task type autonomously: ${task.taskType}. Provide a detailed completion report in 3-5 sentences.`;
 
     try {
-      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-      if (token?.token) {
-        headers['Authorization'] = `Bearer ${token.token}`;
-      }
       const response = await axios.post<{ answer: string }>(
         '/api/ai/ask',
-        { question: prompt },
-        { headers }
+        { question: prompt }
       );
       const answer = response.data.answer;
       const now = new Date().toISOString();

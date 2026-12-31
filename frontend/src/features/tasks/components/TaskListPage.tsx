@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
 import { useTasks, useDeleteTask, useTaskSearch } from '../hooks/useTasks';
-import { useAllDependencies } from '../hooks/useDependencies';
 import { useSavedViews } from '../hooks/useSavedViews';
 import { CreateTaskForm } from './CreateTaskForm';
 import { TaskTableView, type GroupBy } from './TaskTableView';
@@ -8,9 +7,6 @@ import { BulkActionToolbar } from './BulkActionToolbar';
 import type { Task } from '../types/task.types';
 import type { TaskFilter } from '../types/savedView.types';
 import type { TaskSearchResult } from '@/services/taskService';
-
-type ViewMode = 'list';
-
 
 const PANEL_STYLE: React.CSSProperties = {
   position: 'absolute',
@@ -28,7 +24,6 @@ const PANEL_STYLE: React.CSSProperties = {
 
 export function TaskListPage() {
   const { data: tasks, isLoading, isError } = useTasks();
-  const { data: dependencies = [] } = useAllDependencies();
   const deleteMutation = useDeleteTask();
   const search = useTaskSearch();
   const { savedViews, saveView, deleteView, pinView } = useSavedViews();
@@ -37,7 +32,6 @@ export function TaskListPage() {
   const [filter, setFilter] = useState('');
   const [nlQuery, setNlQuery] = useState('');
   const [nlResult, setNlResult] = useState<TaskSearchResult | null>(null);
-  const [viewMode] = useState<ViewMode>('list');
   const [groupBy, setGroupBy] = useState<GroupBy>(
     () => (localStorage.getItem('taskflow-group-by') as GroupBy) || 'none');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -119,14 +113,6 @@ export function TaskListPage() {
   // When an AI search is active its results drive the board; otherwise the
   // normal (optionally quick-filtered) task list is shown.
   const board: Task[] = nlResult ? nlResult.results : (filtered ?? []);
-
-  // A task is blocked when it has a dependency whose blocker task isn't Done.
-  const statusById = new Map((tasks ?? []).map(t => [t.id, t.status]));
-  const blockedIds = new Set(
-    dependencies
-      .filter(d => statusById.get(d.blockedByTaskId) !== 'Done')
-      .map(d => d.taskId),
-  );
 
   const pinnedViews = savedViews.filter(v => v.isPinned);
 

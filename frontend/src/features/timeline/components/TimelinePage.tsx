@@ -197,7 +197,6 @@ export function TimelinePage() {
   }
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div onClick={closePopover} ref={containerRef}>
       {/* Page header */}
       <div className="page-header">
@@ -685,7 +684,6 @@ function TaskPopover({
   const top = clientY - 10;
 
   return (
-    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div
       onClick={e => e.stopPropagation()}
       style={{

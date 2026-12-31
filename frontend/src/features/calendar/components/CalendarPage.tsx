@@ -156,7 +156,7 @@ function TaskDetailPopover({ task, anchorRect, onClose }: TaskDetailPopoverProps
   const POPOVER_WIDTH = 260;
   const POPOVER_OFFSET = 6;
   let left = anchorRect.left;
-  let top  = anchorRect.bottom + POPOVER_OFFSET + window.scrollY;
+  const top = anchorRect.bottom + POPOVER_OFFSET + window.scrollY;
   if (left + POPOVER_WIDTH > window.innerWidth - 8) {
     left = window.innerWidth - POPOVER_WIDTH - 8;
   }

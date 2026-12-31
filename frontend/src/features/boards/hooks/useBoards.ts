@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { boardService } from '@/services/boardService';
-import type { CreateBoardPayload, UpdateBoardPayload, AddColumnPayload } from '../types/board.types';
+import type { UpdateBoardPayload, AddColumnPayload } from '../types/board.types';
 
 const KEY = 'boards';
 

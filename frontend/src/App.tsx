@@ -34,7 +34,6 @@ import { GuestPortalPage } from '@/features/guest-portal/components/GuestPortalP
 import { TeamAnalyticsPage } from '@/features/reporting/components/TeamAnalyticsPage';
 import { AiUsageDashboardPage } from '@/features/ai/components/AiUsageDashboardPage';
 import { ImportPage } from '@/features/import/components/ImportPage';
-import { CiCdStatusPage } from '@/features/integrations/components/CiCdStatusPage';
 import { AiAgentPage } from '@/features/ai/components/AiAgentPage';
 import { PrReviewPage } from '@/features/integrations/components/PrReviewPage';
 import { SlackTaskCreatorPage } from '@/features/integrations/components/SlackTaskCreatorPage';

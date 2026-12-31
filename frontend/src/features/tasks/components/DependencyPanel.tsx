@@ -32,7 +32,7 @@ export function DependencyPanel({ taskId }: DependencyPanelProps) {
     });
   };
 
-  const Row = ({ d, kind }: { d: DependencyTask; kind: 'blockedBy' | 'blocks' }) => (
+  const Row = ({ d }: { d: DependencyTask }) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '3px 0' }}>
       <span style={{
         fontSize: 10, fontWeight: 700, padding: '1px 5px', borderRadius: 4, flexShrink: 0,
@@ -67,13 +67,13 @@ export function DependencyPanel({ taskId }: DependencyPanelProps) {
         <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 2px' }}>Blocked by</p>
         {(data?.blockedBy.length ?? 0) === 0
           ? <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>Nothing — ready to start.</p>
-          : data!.blockedBy.map(d => <Row key={d.dependencyId} d={d} kind="blockedBy" />)}
+          : data!.blockedBy.map(d => <Row key={d.dependencyId} d={d} />)}
       </div>
 
       {(data?.blocks.length ?? 0) > 0 && (
         <div style={{ marginBottom: 8 }}>
           <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', margin: '0 0 2px' }}>Blocks</p>
-          {data!.blocks.map(d => <Row key={d.dependencyId} d={d} kind="blocks" />)}
+          {data!.blocks.map(d => <Row key={d.dependencyId} d={d} />)}
         </div>
       )}
 

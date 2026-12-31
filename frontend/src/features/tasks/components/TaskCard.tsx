@@ -56,7 +56,7 @@ const NEXT_STATUS: Record<TaskStatus, { status: TaskStatus; label: string } | nu
   Done:       null,
 };
 
-function isOverdue(dueDate?: string): boolean {
+function isOverdue(dueDate: string | null): boolean {
   if (!dueDate) return false;
   return new Date(dueDate) < new Date(new Date().toDateString());
 }
@@ -200,6 +200,7 @@ export function TaskCard({ task, onDelete, isBlocked = false }: TaskCardProps) {
             type="button"
             onClick={onDelete}
             title="Delete task"
+            aria-label={`Delete task ${task.title}`}
             style={{
               background: 'none', border: 'none', cursor: 'pointer',
               color: 'var(--text-muted)', fontSize: 14, padding: '2px 6px',

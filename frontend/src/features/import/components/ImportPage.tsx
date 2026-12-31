@@ -1,6 +1,8 @@
 import { useState, useRef, ChangeEvent } from 'react';
 import { useCreateTask } from '@/features/tasks/hooks/useTasks';
-import type { CreateTaskPayload } from '@/features/tasks/types/task.types';
+import type { CreateTaskPayload, TaskPriority } from '@/features/tasks/types/task.types';
+
+const DEFAULT_PRIORITY: TaskPriority = 'Medium';
 
 type ImportSource = 'Jira' | 'Trello' | 'Asana' | 'CSV';
 type Step = 1 | 2 | 3;
@@ -8,7 +10,7 @@ type Step = 1 | 2 | 3;
 interface ParsedTask {
   title: string;
   description?: string;
-  priority?: string;
+  priority?: TaskPriority;
   dueDate?: string;
 }
 
@@ -19,15 +21,15 @@ const SOURCES: { id: ImportSource; icon: string; label: string; hint: string }[]
   { id: 'CSV',    icon: '📄', label: 'CSV',    hint: 'Paste a generic CSV with headers' },
 ];
 
-const PRIORITY_MAP: Record<string, string> = {
+const PRIORITY_MAP: Record<string, TaskPriority> = {
   p1: 'Critical', critical: 'Critical',
   p2: 'High',     high: 'High',
   p3: 'Medium',   medium: 'Medium',
   p4: 'Low',      low: 'Low',
 };
 
-function normalisePriority(raw: string): string {
-  return PRIORITY_MAP[raw.trim().toLowerCase()] ?? 'Medium';
+function normalisePriority(raw: string): TaskPriority {
+  return PRIORITY_MAP[raw.trim().toLowerCase()] ?? DEFAULT_PRIORITY;
 }
 
 function normaliseDueDate(raw: string): string | undefined {
@@ -186,8 +188,8 @@ export function ImportPage() {
       const row = rows[i];
       const payload: CreateTaskPayload = {
         title: row.title,
+        priority: row.priority ?? DEFAULT_PRIORITY,
         ...(row.description ? { description: row.description } : {}),
-        ...(row.priority    ? { priority: row.priority }       : {}),
         ...(row.dueDate     ? { dueDate: row.dueDate }         : {}),
       };
       await createTask.mutateAsync(payload);
@@ -388,7 +390,7 @@ export function ImportPage() {
                         <td style={{ padding: '8px 10px', color: 'var(--text-secondary)', maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {task.description ?? <span style={{ color: 'var(--text-muted)' }}>—</span>}
                         </td>
-                        <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>{task.priority ?? 'Medium'}</td>
+                        <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>{task.priority ?? DEFAULT_PRIORITY}</td>
                         <td style={{ padding: '8px 10px', color: 'var(--text-secondary)' }}>
                           {task.dueDate ? new Date(task.dueDate).toLocaleDateString() : <span style={{ color: 'var(--text-muted)' }}>—</span>}
                         </td>

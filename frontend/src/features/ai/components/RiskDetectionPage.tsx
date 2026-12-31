@@ -47,7 +47,7 @@ export function RiskDetectionPage() {
         priority: t.priority,
         createdAt: t.createdAt,
         dueDate: t.dueDate ?? null,
-        updatedAt: (t as any).updatedAt ?? null,
+        updatedAt: t.updatedAt,
         openBlockerCount: blockerCount.get(t.id) ?? 0,
       }));
       const assessment = await aiService.assessRisk(inputs);

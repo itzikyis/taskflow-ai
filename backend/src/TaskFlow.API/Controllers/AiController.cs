@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using TaskFlow.Application.AI;
+using TaskFlow.Application.AI.Common;
 using TaskFlow.Application.AI.Dtos;
 using TaskFlow.Application.AI.Queries.AnalyzeMeetingNotes;
 using TaskFlow.Application.AI.Queries.AssessSprintRisk;
@@ -19,6 +20,7 @@ using TaskFlow.Application.AI.Queries.GetStatusDigest;
 using TaskFlow.Application.AI.Queries.NaturalLanguageSearch;
 using TaskFlow.Application.AI.Queries.SummarizeComments;
 using TaskFlow.Application.AI.Queries.TriageTask;
+using TaskFlow.Domain.Common;
 
 namespace TaskFlow.API.Controllers;
 
@@ -30,13 +32,25 @@ public sealed class AiController(IMediator mediator) : ControllerBase
 {
     /// <summary>
     /// Maps an AI query failure to the correct HTTP status: genuine AI
-    /// outages/misconfiguration become 503, while everything else (client-side
-    /// validation) becomes 400.
+    /// outages/misconfiguration become 503, a missing project becomes 404, and
+    /// everything else (client-side validation) becomes 400.
     /// </summary>
-    private IActionResult MapFailure(TaskFlow.Domain.Common.Error error) =>
-        error.Code is "AI.Unavailable" or "AI.NotConfigured"
+    private IActionResult MapFailure(Error error) =>
+        error == AiErrors.Unavailable || error == AiErrors.NotConfigured
             ? StatusCode(StatusCodes.Status503ServiceUnavailable, error)
-            : BadRequest(error);
+            : error == ProjectErrors.NotFound
+                ? NotFound(error)
+                : BadRequest(error);
+
+    /// <summary>
+    /// Detects null list elements, which model validation lets through even when the
+    /// element type is non-nullable.
+    /// </summary>
+    private static bool ContainsNull<T>(IEnumerable<T?>? items) where T : class =>
+        items?.Any(item => item is null) ?? false;
+
+    private BadRequestObjectResult NullElement(string listName) =>
+        BadRequest(new Error("Validation.Failed", $"{listName} must not contain null items."));
 
     /// <summary>Suggests a description for a task given its title.</summary>
     [HttpPost("suggest-description")]
@@ -80,12 +94,15 @@ public sealed class AiController(IMediator mediator) : ControllerBase
         [FromBody] SprintPlanRequest request,
         CancellationToken ct)
     {
+        if (ContainsNull(request.Backlog))
+            return NullElement(nameof(request.Backlog));
+
         // Reject malformed ids explicitly rather than silently dropping the item,
         // which would otherwise surface as a misleading "empty backlog" error.
         var invalidId = request.Backlog.FirstOrDefault(t => !Guid.TryParse(t.Id, out _));
         if (invalidId is not null)
         {
-            return BadRequest(new TaskFlow.Domain.Common.Error(
+            return BadRequest(new Error(
                 "Validation.Failed",
                 $"Backlog task id '{invalidId.Id}' is not a valid GUID."));
         }
@@ -107,6 +124,9 @@ public sealed class AiController(IMediator mediator) : ControllerBase
         [FromBody] GenerateReleaseNotesRequest request,
         CancellationToken ct)
     {
+        if (ContainsNull(request.CompletedTasks))
+            return NullElement(nameof(request.CompletedTasks));
+
         var completedTasks = request.CompletedTasks
             .Select(t => new CompletedTaskSummary(t.Title, t.Description, t.Priority))
             .ToList();
@@ -148,6 +168,12 @@ public sealed class AiController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Retrospective([FromBody] RetrospectiveRequest request, CancellationToken ct)
     {
+        if (ContainsNull(request.Completed))
+            return NullElement(nameof(request.Completed));
+
+        if (ContainsNull(request.Incomplete))
+            return NullElement(nameof(request.Incomplete));
+
         var completed = request.Completed.Select(t => new RetroTaskSummary(t.Title, t.Description, t.Priority)).ToList();
         var incomplete = (request.Incomplete ?? [])
             .Select(t => new RetroTaskSummary(t.Title, t.Description, t.Priority)).ToList();
@@ -163,10 +189,13 @@ public sealed class AiController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> AssessRisk([FromBody] RiskAssessmentRequest request, CancellationToken ct)
     {
+        if (ContainsNull(request.Tasks))
+            return NullElement(nameof(request.Tasks));
+
         var invalidId = request.Tasks.FirstOrDefault(t => !Guid.TryParse(t.Id, out _));
         if (invalidId is not null)
         {
-            return BadRequest(new TaskFlow.Domain.Common.Error(
+            return BadRequest(new Error(
                 "Validation.Failed",
                 $"Task id '{invalidId.Id}' is not a valid GUID."));
         }
@@ -242,6 +271,9 @@ public sealed class AiController(IMediator mediator) : ControllerBase
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> AskCopilot([FromBody] CopilotRequest request, CancellationToken ct)
     {
+        if (ContainsNull(request.Tasks))
+            return NullElement(nameof(request.Tasks));
+
         var tasks = (request.Tasks ?? []).Select(t => new CopilotTaskContext(
             t.Id, t.Title, t.Description, t.Status, t.Priority,
             t.DueDate, t.OpenBlockerCount, t.RecentComments ?? [])).ToList();
@@ -255,6 +287,7 @@ public sealed class AiController(IMediator mediator) : ControllerBase
     [HttpGet("status-digest/{projectId:guid}")]
     [ProducesResponseType(typeof(StatusDigestDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GetStatusDigest(
         Guid projectId,
@@ -286,6 +319,7 @@ public sealed class AiController(IMediator mediator) : ControllerBase
     [HttpGet("dashboard-insights/{projectId:guid}")]
     [ProducesResponseType(typeof(DashboardInsightsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> GetDashboardInsights(Guid projectId, CancellationToken ct)
     {
@@ -297,8 +331,8 @@ public sealed class AiController(IMediator mediator) : ControllerBase
 /// <summary>Payload for the POST /api/ai/triage endpoint.</summary>
 /// <param name="Title">Title of the candidate task.</param>
 /// <param name="Description">Optional description of the candidate task.</param>
-/// <param name="ProjectId">Project to scope duplicate detection against.</param>
-public sealed record TriageByContentRequest(string Title, string? Description, Guid ProjectId);
+/// <param name="ProjectId">Optional project to scope duplicate detection to; omit to compare against all projects.</param>
+public sealed record TriageByContentRequest(string Title, string? Description, Guid? ProjectId);
 
 /// <summary>Payload for suggest-description endpoint.</summary>
 public sealed record SuggestDescriptionRequest(string TaskTitle);

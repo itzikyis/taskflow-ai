@@ -8,13 +8,11 @@ import { triageTaskByContent, type TaskTriageResult } from '@/services/aiTriageS
 
 interface CreateTaskFormProps {
   onClose: () => void;
-  /** Optional project scope for AI triage duplicate detection. Defaults to nil GUID when omitted. */
+  /** Optional project scope for AI triage duplicate detection. All projects are compared when omitted. */
   projectId?: string;
 }
 
-const NIL_GUID = '00000000-0000-0000-0000-000000000000';
-
-export function CreateTaskForm({ onClose, projectId = NIL_GUID }: CreateTaskFormProps) {
+export function CreateTaskForm({ onClose, projectId }: CreateTaskFormProps) {
   const [title, setTitle]       = useState('');
   const [description, setDesc]  = useState('');
   const [priority, setPriority] = useState<TaskPriority>('Medium');
